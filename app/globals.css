@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+
+  --page: #f0f5f1;
+  --card: #ffffff;
+  --ink: #1a2e24;
+  --ink-muted: #4d6356;
+  --brand: #2f5c44;
+  --brand-hover: #264a37;
+  --brand-light: #dcebe1;
+  --brand-soft: #e8f2eb;
+  --line: #c8dbd0;
+  --line-strong: #a8c4b0;
+  --accent-warm: #f7f3e8;
+
+  --background: var(--page);
+  --foreground: var(--ink);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-light: var(--brand-light);
+  --color-brand-soft: var(--brand-soft);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent-warm: var(--accent-warm);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+}
+
+body {
+  background-color: var(--page);
+  background-image:
+    radial-gradient(ellipse 120% 80% at 50% -20%, rgba(47, 92, 68, 0.09), transparent 55%),
+    linear-gradient(180deg, var(--page) 0%, #e9f0eb 100%);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+@layer components {
+  .site-header {
+    background-color: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .card-surface {
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgba(26, 46, 36, 0.06);
+  }
+
+  .panel-surface {
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+  }
+
+  .profile-card-header {
+    background-color: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .profile-field {
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50;
+  }
+
+  .btn-primary-lg {
+    @apply inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    background-color: var(--card);
+    @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-ink ring-1 ring-inset ring-line transition-colors hover:bg-brand-soft;
+  }
+
+  .link-brand {
+    @apply font-semibold text-brand transition-colors hover:text-brand-hover;
+  }
+
+  .nav-link {
+    @apply text-ink-muted transition-colors hover:text-brand;
+  }
+
+  .nav-link-active {
+    @apply font-semibold text-brand;
+  }
+
+  .input-field {
+    background-color: var(--card);
+    @apply w-full rounded-lg border-0 py-2.5 px-3 text-sm text-ink shadow-sm ring-1 ring-inset ring-line placeholder:text-ink-muted/60 focus:ring-2 focus:ring-inset focus:ring-brand;
+  }
+
+  .info-panel {
+    @apply rounded-lg bg-brand-soft px-4 py-3 ring-1 ring-inset ring-line;
+  }
+
+  .badge-brand {
+    @apply inline-block rounded-full bg-brand-light px-2.5 py-0.5 text-xs font-medium text-brand;
+  }
+
+  .badge-ink {
+    @apply inline-block rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-ink-muted;
+  }
+
+  .section-label {
+    @apply text-xs font-semibold uppercase tracking-wider text-ink-muted;
+  }
+
+  .display-title {
+    font-family: var(--font-heading), Georgia, serif;
+    @apply font-semibold tracking-tight text-ink;
+  }
+}

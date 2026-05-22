@@ -1,0 +1,120 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+
+}
+
+model users {
+  id            Int             @id @default(autoincrement())
+  full_name     String          @db.VarChar(100)
+  email         String          @unique @db.VarChar(100)
+  password      String          @db.VarChar(255)
+  role          UserRole        @default(student)
+  status        UserStatus      @default(active)
+  suspended_until DateTime?     @db.Timestamp(0)
+  created_at    DateTime        @default(now()) @db.Timestamp(0)
+
+  student_profiles        student_profiles?
+  tutor_profiles          tutor_profiles?
+  tutor_listings          tutor_listings[]
+  tutoring_sessions_student tutoring_sessions[] @relation("student_sessions")
+  tutoring_sessions_tutor   tutoring_sessions[] @relation("tutor_sessions")
+
+  @@map("users")
+}
+
+enum UserRole {
+  student
+  tutor
+  admin
+}
+
+enum UserStatus {
+  active
+  suspended
+  deactivated
+}
+
+model student_profiles {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @unique
+  bio        String?  @db.Text
+  course     String?  @db.VarChar(100)
+  year_level String?  @db.VarChar(50)
+  created_at DateTime @default(now()) @db.Timestamp(0)
+
+  user users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("student_profiles")
+}
+
+model tutor_profiles {
+  id           Int      @id @default(autoincrement())
+  user_id      Int      @unique
+  bio          String?  @db.Text
+  course       String?  @db.VarChar(100)
+  year_level   String?  @db.VarChar(50)
+  availability String?  @db.VarChar(100)
+  created_at   DateTime @default(now()) @db.Timestamp(0)
+
+  user users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("tutor_profiles")
+}
+
+model tutor_listings {
+  id            Int      @id @default(autoincrement())
+  tutor_id      Int
+  subject_name  String   @db.VarChar(100)
+  course_code   String?  @db.VarChar(50)
+  description   String?  @db.Text
+  rate_per_hour Decimal? @db.Decimal(10, 2)
+  available_days String
+  start_time    DateTime @db.Time(0)
+  end_time      DateTime @db.Time(0)
+  status        ListingStatus @default(active)
+  created_at    DateTime @default(now()) @db.Timestamp(0)
+
+  tutor              users             @relation(fields: [tutor_id], references: [id], onDelete: Cascade)
+  tutoring_sessions  tutoring_sessions[]
+
+  @@map("tutor_listings")
+}
+
+enum ListingStatus {
+  active
+  inactive
+  suspended
+}
+
+model tutoring_sessions {
+  id          Int      @id @default(autoincrement())
+  student_id  Int
+  tutor_id    Int
+  listing_id  Int
+  session_date DateTime? @db.Date
+  session_time DateTime? @db.Time(0)
+  status      SessionStatus @default(pending)
+  proof_image String?  @db.LongText
+  proof_notes String?  @db.Text
+  created_at  DateTime @default(now()) @db.Timestamp(0)
+
+  student users @relation("student_sessions", fields: [student_id], references: [id], onDelete: Cascade)
+  tutor   users @relation("tutor_sessions", fields: [tutor_id], references: [id], onDelete: Cascade)
+  listing tutor_listings @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+
+  @@map("tutoring_sessions")
+}
+
+enum SessionStatus {
+  pending
+  approved
+  completed
+  cancelled
+  suspended
+}
