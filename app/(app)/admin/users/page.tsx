@@ -5,83 +5,39 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { UserRole, UserStatus } from "@prisma/client";
 import { UserStatusActions } from "@/components/UserStatusActions";
-import { usePathname, useSearchParams } from "next/navigation";
+import { SortLink } from "@/components/SortLink";
 
-// Helper function to construct URLs for sorting and filtering
-const getHref = (
-  pathname: string,
-  currentSearchParams: URLSearchParams,
-  newParams: Record<string, string | null>,
-) => {
-  const params = new URLSearchParams(currentSearchParams.toString());
-
-  Object.entries(newParams).forEach(([key, value]) => {
-    if (value === null) params.delete(key);
-    else params.set(key, value);
-  });
-
-  const queryString = params.toString();
-  return queryString ? `${pathname}?${queryString}` : pathname;
-};
-
-type SortLinkProps = {
-  label: string;
-  field: string;
-};
-
-// SortLink component moved outside AdminUsersPage
-const SortLink = ({ label, field }: SortLinkProps) => {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const sort = searchParams.get("sort");
-
-  const isAsc = sort === `${field}_asc`;
-  const isDesc = sort === `${field}_desc` || (!sort && field === 'date');
-  
-  let nextSort = `${field}_asc`;
-  if (isAsc) nextSort = `${field}_desc`;
-  else if (isDesc) nextSort = `${field}_asc`;
-
-  return (
-    <Link 
-      href={getHref(pathname, searchParams, { sort: nextSort })}
-      className="group inline-flex items-center gap-1.5 hover:text-brand transition-colors"
-    >
-      {label}
-      <svg 
-        width="10" 
-        height="10" 
-        viewBox="0 0 24 24" 
-        fill="none" 
-        stroke="currentColor" 
-        strokeWidth="4" 
-        strokeLinecap="round" 
-        strokeLinejoin="round"
-        className={`transition-all duration-200 ${
-          isAsc ? "text-brand" : 
-          isDesc ? "text-brand rotate-180" : 
-          "text-ink-muted/20 group-hover:text-ink-muted/50"
-        }`}
-      >
-        <path d="m18 15-6-6-6 6" />
-      </svg>
-    </Link>
-  );
-};
-
-type Props = {
+export default async function AdminUsersPage({
+  searchParams,
+}: {
   searchParams: Promise<{
     role?: string;
     sort?: string;
     status?: string;
   }>;
-};
-
-export default async function AdminUsersPage({ searchParams }: Props) {
+}) {
   const session = await getSession();
   if (!session || session.role !== "admin") redirect("/login");
 
-  const { role, sort, status } = await searchParams;
+  const searchParamsResolved = await searchParams;
+  const role = searchParamsResolved.role;
+  const status = searchParamsResolved.status;
+  const sort = searchParamsResolved.sort;
+
+  const getHref = (newParams: Record<string, string | null>) => {
+    const params = new URLSearchParams();
+    if (role) params.set("role", role);
+    if (status) params.set("status", status);
+    if (sort) params.set("sort", sort);
+
+    Object.entries(newParams).forEach(([key, value]) => {
+      if (value === null) params.delete(key);
+      else params.set(key, value);
+    });
+
+    const query = params.toString();
+    return query ? `/admin/users?${query}` : "/admin/users";
+  };
 
   // Filter logic
   const validRoles: UserRole[] = ["student", "tutor", "admin"];
@@ -97,13 +53,33 @@ export default async function AdminUsersPage({ searchParams }: Props) {
     : undefined;
 
   // Sort logic
-  const orderBy: Record<string, "asc" | "desc"> = { created_at: "desc" };
-  if (sort === "name_asc") orderBy.full_name = "asc";
-  if (sort === "name_desc") orderBy.full_name = "desc";
-  if (sort === "email_asc") orderBy.email = "asc";
-  if (sort === "email_desc") orderBy.email = "desc";
-  if (sort === "date_asc") orderBy.created_at = "asc";
-  if (sort === "date_desc") orderBy.created_at = "desc";
+  const orderBy: any[] = [];
+  if (sort === "name_asc") orderBy.push({ full_name: "asc" });
+  else if (sort === "name_desc") orderBy.push({ full_name: "desc" });
+  else if (sort === "email_asc") orderBy.push({ email: "asc" });
+  else if (sort === "email_desc") orderBy.push({ email: "desc" });
+  else if (sort === "date_asc") orderBy.push({ created_at: "asc" });
+  else if (sort === "date_desc") orderBy.push({ created_at: "desc" });
+
+  if (!sort || !sort.startsWith("date_")) {
+    orderBy.push({ created_at: "desc" });
+  }
+  const users = await prisma.users.findMany({
+    where: {
+      ...(roleFilter ? { role: roleFilter } : {}),
+      ...(statusFilter ? { status: statusFilter } : {}),
+    },
+    select: {
+      id: true,
+      full_name: true,
+      email: true,
+      role: true,
+      status: true,
+      suspended_until: true,
+      created_at: true,
+    },
+    orderBy,
+  });
 
   return (
     <div className="space-y-6">

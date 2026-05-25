@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { formatSessionDate, formatSessionTime } from "@/lib/session-datetime";
-import { sessionStatusClassName } from "@/lib/session-status";
+import { sessionStatusClassName, sessionStatusLabel } from "@/lib/session-status";
 import { SessionProof } from "@/components/SessionProof";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -64,8 +64,20 @@ export default async function TutorSessionInfoPage({ params }: PageProps) {
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <div>
+<<<<<<< Updated upstream
             <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
               Booked Student
+=======
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">Student</p>
+            <p className="font-medium">{booking.student.full_name}</p>
+            <p className="text-sm text-ink-muted">{booking.student.email}</p>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">Session Rate</p>
+            <p className="font-medium">
+              {Number(booking.listing.rate_per_hour) === 0 ? "Free" : booking.listing.rate_per_hour ? `₱${booking.listing.rate_per_hour} per hour` : "Free"}
+>>>>>>> Stashed changes
             </p>
             <Link
               href={`/students/profile/${booking.student.id}`}
@@ -111,7 +123,7 @@ export default async function TutorSessionInfoPage({ params }: PageProps) {
             <span
               className={`inline-block rounded-full px-3 py-1 text-xs font-medium capitalize mt-1 ${sessionStatusClassName(booking.status)}`}
             >
-              {booking.status}
+              {sessionStatusLabel(booking.status)}
             </span>
           </div>
         </div>

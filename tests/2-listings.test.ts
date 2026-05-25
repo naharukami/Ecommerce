@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { describe, test, after } from "node:test";
+import { describe, test, before, after } from "node:test";
 import assert from "node:assert";
 import prisma from "@/lib/prisma";
 import {
@@ -9,6 +9,18 @@ import {
 } from "./test-helper";
 
 describe("2. Tutor Listings Flow", () => {
+  before(async () => {
+    const tutor = await prisma.users.findUnique({
+      where: { email: TEST_TUTOR_EMAIL },
+    });
+    if (tutor) {
+      await prisma.tutor_profiles.update({
+        where: { user_id: tutor.id },
+        data: { status: "approved" },
+      });
+    }
+  });
+
   after(async () => {
     await prisma.$disconnect();
   });
@@ -150,5 +162,41 @@ describe("2. Tutor Listings Flow", () => {
     );
     assert.ok(listing, "Listing not found in retrieved listings list");
     assert.strictEqual(Number(listing.rate_per_hour), 250);
+  });
+
+  test("should create free listing successfully with rate_per_hour = 0", async () => {
+    const tutor = await prisma.users.findUnique({
+      where: { email: TEST_TUTOR_EMAIL },
+    });
+    assert.ok(tutor, "Tutor user must exist");
+
+    const cookie = getAuthCookieHeader({
+      id: tutor.id,
+      email: tutor.email,
+      full_name: tutor.full_name,
+      role: tutor.role,
+    });
+
+    const res = await fetch(`${BASE_URL}/api/listings`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookie,
+      },
+      body: JSON.stringify({
+        subject_name: "Free QA Tutoring",
+        course_code: "IT302",
+        description: "Free sessions for testing",
+        rate_per_hour: 0,
+        available_days: "Tuesday",
+        start_time: "10:00",
+        end_time: "12:00",
+      }),
+    });
+
+    const data = await res.json();
+    assert.strictEqual(res.status, 201, `Failed to create listing: ${JSON.stringify(data)}`);
+    assert.strictEqual(data.listing.subject_name, "Free QA Tutoring");
+    assert.strictEqual(Number(data.listing.rate_per_hour), 0);
   });
 });

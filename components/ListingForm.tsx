@@ -38,6 +38,9 @@ export function ListingForm({ initial }: ListingFormProps) {
   const [subjectName, setSubjectName] = useState(initial?.subject_name ?? "");
   const [courseCode, setCourseCode] = useState(initial?.course_code ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
+  const [pricingType, setPricingType] = useState<"free" | "paid">(
+    initial?.rate_per_hour && Number(initial.rate_per_hour) > 0 ? "paid" : "free"
+  );
   const [ratePerHour, setRatePerHour] = useState(
     initial?.rate_per_hour?.toString() ?? "",
   );
@@ -120,11 +123,19 @@ export function ListingForm({ initial }: ListingFormProps) {
     setMessage("");
     setFormErrors({});
 
+    if (pricingType === "paid" && (!ratePerHour || Number(ratePerHour) <= 0)) {
+      setFormErrors({
+        rate_per_hour: ["Rate per hour must be a positive number for paid listings."],
+      });
+      setLoading(false);
+      return;
+    }
+
     const formData: ListingInput = {
       subject_name: subjectName,
       course_code: courseCode,
       description: description,
-      rate_per_hour: ratePerHour ? Number(ratePerHour) : 0,
+      rate_per_hour: pricingType === "free" ? 0 : (ratePerHour ? Number(ratePerHour) : 0),
       available_days: availableDays.join(","),
       start_time: startTime,
       end_time: endTime,
@@ -201,16 +212,17 @@ export function ListingForm({ initial }: ListingFormProps) {
   };
 
   const inputClass =
-    "w-full rounded-md border-0 py-2 px-3 ring-1 ring-inset ring-line focus:ring-2 focus:ring-brand bg-card";
+    "w-full rounded-xl border-0 py-3 px-4 text-sm text-ink shadow-sm ring-1 ring-inset ring-line placeholder:text-ink-muted/50 focus:ring-2 focus:ring-inset focus:ring-brand bg-card transition-all duration-200";
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
+    <form onSubmit={handleSubmit} className="max-w-lg space-y-6">
       <div>
-        <label className="block text-sm font-medium mb-1">Subject *</label>
+        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">Subject *</label>
         <input
           value={subjectName}
           onChange={(e) => setSubjectName(e.target.value)}
           className={inputClass}
+          placeholder="e.g., Advanced Algebra, Organic Chemistry"
         />
         {formErrors.subject_name && (
           <p className="mt-1 text-sm text-red-600">
@@ -218,12 +230,14 @@ export function ListingForm({ initial }: ListingFormProps) {
           </p>
         )}
       </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1">Course code</label>
+        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">Course Code</label>
         <input
           value={courseCode}
           onChange={(e) => setCourseCode(e.target.value)}
           className={inputClass}
+          placeholder="e.g., MATH 101, CHEM 204"
         />
         {formErrors.course_code && (
           <p className="mt-1 text-sm text-red-600">
@@ -231,13 +245,15 @@ export function ListingForm({ initial }: ListingFormProps) {
           </p>
         )}
       </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1">Description</label>
+        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">Description</label>
         <textarea
           rows={4}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           className={inputClass}
+          placeholder="Describe your tutoring approach, materials, and expectations..."
         />
         {formErrors.description && (
           <p className="mt-1 text-sm text-red-600">
@@ -245,24 +261,63 @@ export function ListingForm({ initial }: ListingFormProps) {
           </p>
         )}
       </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1">Rate per hour (₱)</label>
-        <input
-          type="number"
-          min="0"
-          step="0.01"
-          value={ratePerHour}
-          onChange={(e) => setRatePerHour(e.target.value)}
-          className={inputClass}
-        />
-        {formErrors.rate_per_hour && (
-          <p className="mt-1 text-sm text-red-600">
-            {formErrors.rate_per_hour[0]}
-          </p>
+        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">Pricing Option *</label>
+        <div className="flex gap-3 mb-3">
+          <button
+            type="button"
+            onClick={() => {
+              setPricingType("free");
+              setRatePerHour("0");
+            }}
+            className={`flex-1 rounded-xl py-3 px-4 text-sm font-bold border transition-all duration-200 focus:outline-none flex items-center justify-center gap-2 shadow-sm ${
+              pricingType === "free"
+                ? "border-brand bg-brand text-white scale-[1.02] shadow-md shadow-brand/10"
+                : "border-line bg-card text-ink hover:bg-brand-soft/40 hover:scale-[1.01]"
+            }`}
+          >
+            Free
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPricingType("paid");
+              setRatePerHour(initial?.rate_per_hour && Number(initial.rate_per_hour) > 0 ? initial.rate_per_hour.toString() : "");
+            }}
+            className={`flex-1 rounded-xl py-3 px-4 text-sm font-bold border transition-all duration-200 focus:outline-none flex items-center justify-center gap-2 shadow-sm ${
+              pricingType === "paid"
+                ? "border-brand bg-brand text-white scale-[1.02] shadow-md shadow-brand/10"
+                : "border-line bg-card text-ink hover:bg-brand-soft/40 hover:scale-[1.01]"
+            }`}
+          >
+            Paid
+          </button>
+        </div>
+
+        {pricingType === "paid" && (
+          <div className="mt-3 space-y-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">Rate per hour (₱)</label>
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={ratePerHour === "0" ? "" : ratePerHour}
+              onChange={(e) => setRatePerHour(e.target.value)}
+              className={inputClass}
+              placeholder="Enter hourly rate"
+            />
+            {formErrors.rate_per_hour && (
+              <p className="mt-1 text-sm text-red-600">
+                {formErrors.rate_per_hour[0]}
+              </p>
+            )}
+          </div>
         )}
       </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1">Available Days</label>
+        <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">Available Days</label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {[
             "Monday",
@@ -273,12 +328,13 @@ export function ListingForm({ initial }: ListingFormProps) {
             "Saturday",
             "Sunday",
           ].map((day) => (
-            <div
+            <button
               key={day}
-              className={`relative flex cursor-pointer items-center justify-center rounded-md border py-2 px-3 text-sm font-medium transition-colors focus:outline-none ${
+              type="button"
+              className={`relative flex cursor-pointer items-center justify-center rounded-xl border py-2.5 px-3 text-xs font-bold transition-all duration-200 focus:outline-none ${
                 availableDays.includes(day)
-                  ? "border-brand bg-brand text-white"
-                  : "border-line bg-card text-ink"
+                  ? "border-brand bg-brand text-white shadow-md shadow-brand/10 scale-[1.02]"
+                  : "border-line bg-card text-ink hover:bg-brand-soft/40 hover:scale-[1.01]"
               }`}
               onClick={() => {
                 if (availableDays.includes(day)) {
@@ -289,7 +345,7 @@ export function ListingForm({ initial }: ListingFormProps) {
               }}
             >
               {day}
-            </div>
+            </button>
           ))}
         </div>
         {formErrors.available_days && (
@@ -298,9 +354,10 @@ export function ListingForm({ initial }: ListingFormProps) {
           </p>
         )}
       </div>
+
       <div className="flex gap-4">
         <div className="w-1/2">
-          <label className="block text-sm font-medium mb-1">Start Time *</label>
+          <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">Start Time *</label>
           <input
             type="text"
             value={displayStartTime}
@@ -316,7 +373,7 @@ export function ListingForm({ initial }: ListingFormProps) {
           )}
         </div>
         <div className="w-1/2">
-          <label className="block text-sm font-medium mb-1">End Time *</label>
+          <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">End Time *</label>
           <input
             type="text"
             value={displayEndTime}
@@ -332,26 +389,29 @@ export function ListingForm({ initial }: ListingFormProps) {
           )}
         </div>
       </div>
+
       {isEdit && (
         <div>
-          <label className="block text-sm font-medium mb-1">Status</label>
+          <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">Status</label>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className={inputClass}
+            className={`${inputClass} cursor-pointer`}
           >
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
         </div>
       )}
+
       {message && <p className="text-sm text-red-500">{message}</p>}
+
       <button
         type="submit"
         disabled={loading}
-        className="btn-primary disabled:opacity-50"
+        className="w-full btn-primary disabled:opacity-50 py-3.5 text-sm font-bold uppercase tracking-wider rounded-xl transition-all duration-200"
       >
-        {loading ? "Saving…" : isEdit ? "Update listing" : "Create listing"}
+        {loading ? "Saving…" : isEdit ? "Update Listing" : "Create Listing"}
       </button>
     </form>
   );

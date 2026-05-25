@@ -14,18 +14,34 @@ export default async function TutorProfilePage() {
   const session = await getSession();
   if (!session || session.role !== "tutor") redirect("/login");
 
-  const user = await prisma.users.findUnique({
-    where: { id: session.id },
-    select: {
-      full_name: true,
-      email: true,
-      tutor_profiles: true,
-    },
-  });
+  const [user, reviews] = await Promise.all([
+    prisma.users.findUnique({
+      where: { id: session.id },
+      select: {
+        full_name: true,
+        email: true,
+        tutor_profiles: true,
+      },
+    }),
+    prisma.reviews.findMany({
+      where: {
+        session: {
+          tutor_id: session.id,
+        },
+      },
+      select: {
+        rating: true,
+      },
+    }),
+  ]);
 
   if (!user) redirect("/login");
 
   const profile = user.tutor_profiles;
+  const reviewCount = reviews.length;
+  const averageRating = reviewCount > 0
+    ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviewCount).toFixed(1)
+    : null;
 
   return (
     <ProfileEditor
@@ -42,6 +58,9 @@ export default async function TutorProfilePage() {
         availability: profile?.availability ?? "",
       }}
       fields={TUTOR_FIELDS}
+      averageRating={averageRating}
+      reviewCount={reviewCount}
+      publicProfileHref={`/tutors/profile/${session.id}`}
     />
   );
 }

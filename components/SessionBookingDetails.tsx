@@ -1,6 +1,6 @@
 import type { SessionStatus } from "@prisma/client";
 import { formatSessionDate, formatSessionTime } from "@/lib/session-datetime";
-import { sessionStatusClassName } from "@/lib/session-status";
+import { sessionStatusClassName, sessionStatusLabel } from "@/lib/session-status";
 
 type SessionBookingDetailsProps = {
   sessionDate: Date | null;
@@ -34,7 +34,7 @@ export function SessionBookingDetails({
           <span
             className={`inline-block rounded-full px-3 py-1 text-xs font-medium capitalize ${sessionStatusClassName(status)}`}
           >
-            {status}
+            {sessionStatusLabel(status)}
           </span>
         </div>
       </div>

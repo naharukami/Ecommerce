@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAuth } from "@/lib/api-auth";
+import { notifyAdminsProfileUpdated, safeNotify } from "@/lib/notifications";
 
 export async function GET() {
   const auth = await requireAuth(["student"]);
@@ -68,6 +69,13 @@ export async function PUT(request: Request) {
         year_level: year_level ?? null,
       },
     });
+
+    await safeNotify(() =>
+      notifyAdminsProfileUpdated({
+        fullName: user.full_name,
+        role: "student",
+      }),
+    );
 
     return NextResponse.json({ user, profile });
   } catch (error) {

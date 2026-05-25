@@ -17,7 +17,7 @@ export const ListingSchema = z.object({
     .or(z.literal("")), // Allow empty string for optional fields
   rate_per_hour: z
     .number({ message: "Rate per hour must be a number" })
-    .positive("Rate per hour must be a positive number")
+    .min(0, "Rate per hour must be at least 0")
     .max(10000, "Rate per hour cannot exceed 10,000"),
   available_days: z.string().min(1, "Please select at least one available day."),
   start_time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Invalid start time format (HH:mm)"),

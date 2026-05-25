@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import type { SessionStatus } from "@prisma/client";
+import { notifySessionStatusChange, safeNotify } from "@/lib/notifications";
 
 export async function PATCH(
   request: Request,
@@ -27,16 +28,33 @@ export async function PATCH(
 
     const tutoringSession = await prisma.tutoring_sessions.findUnique({
       where: { id: sessionId },
+      include: { listing: { select: { subject_name: true } } },
     });
 
     if (!tutoringSession) {
       return NextResponse.json({ message: "Session not found" }, { status: 404 });
     }
 
+    const newStatus = status as SessionStatus;
+
     await prisma.tutoring_sessions.update({
       where: { id: sessionId },
-      data: { status: status as SessionStatus },
+      data: { status: newStatus },
     });
+
+    if (tutoringSession.status !== newStatus) {
+      await safeNotify(() =>
+        notifySessionStatusChange({
+          sessionId,
+          studentId: tutoringSession.student_id,
+          tutorId: tutoringSession.tutor_id,
+          subjectName: tutoringSession.listing.subject_name,
+          previousStatus: tutoringSession.status,
+          newStatus,
+          actorRole: "admin",
+        }),
+      );
+    }
 
     return NextResponse.json({ message: "Session status updated successfully" });
   } catch (error) {

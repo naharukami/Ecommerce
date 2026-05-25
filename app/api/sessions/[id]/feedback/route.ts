@@ -5,20 +5,21 @@ import { SessionStatus } from "@prisma/client";
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } },
+  context: { params: Promise<{ id: string }> },
 ) {
   const auth = await requireAuth(["tutor"]); // Only tutors can post feedback
   if (auth.error) return auth.error;
 
-  // Ensure params.id is a string and can be converted to a number
-  if (typeof params.id !== 'string') {
+  const { id } = await context.params;
+
+  if (typeof id !== 'string') {
     return NextResponse.json(
       { message: "Invalid session ID format" },
       { status: 400 },
     );
   }
 
-  const sessionId = Number(params.id);
+  const sessionId = Number(id);
   if (Number.isNaN(sessionId)) {
     return NextResponse.json(
       { message: "Invalid session ID" },
@@ -64,8 +65,8 @@ export async function PATCH(
     const updatedSession = await prisma.tutoring_sessions.update({
       where: { id: sessionId },
       data: {
-        feedback_text: feedback_text || null,
-        feedback_image_url: feedback_image_url || null,
+        proof_notes: feedback_text || null,
+        proof_image: feedback_image_url || null,
       },
     });
 

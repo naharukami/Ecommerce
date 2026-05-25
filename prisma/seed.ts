@@ -12,6 +12,8 @@ async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   // Clear in FK-safe order
+  await prisma.notifications.deleteMany();
+  await prisma.reviews.deleteMany();
   await prisma.tutoring_sessions.deleteMany();
   await prisma.tutor_listings.deleteMany();
   await prisma.tutor_profiles.deleteMany();
@@ -193,6 +195,136 @@ async function main() {
         },
       ],
     },
+    {
+      full_name: "Maria Clara",
+      email: "maria.clara@bu.edu.ph",
+      profile: {
+        bio: "BS English student. I enjoy helping peers master literature, essay construction, and vocabulary.",
+        course: "BS English Education",
+        year_level: "3rd Year",
+        availability: "Mon, Wed, Fri, 3 PM – 6 PM",
+      },
+      listings: [
+        {
+          subject_name: "Creative Writing 101",
+          course_code: "ENG 105",
+          description: "Introduction to short stories, prose development, and structural peer-reviews.",
+          rate_per_hour: 0,
+          status: "active" as const,
+        },
+        {
+          subject_name: "Shakespearean Literature",
+          course_code: "ENG 302",
+          description: "Advanced discussion on tragedy, comedy, and sonnets. Deep dive into historical contexts.",
+          rate_per_hour: 150,
+          status: "active" as const,
+        },
+      ],
+    },
+    {
+      full_name: "Jose Rizal",
+      email: "jose.rizal@bu.edu.ph",
+      profile: {
+        bio: "BS History student passionate about Philippine history, local heritage, and prose writing.",
+        course: "BS History",
+        year_level: "4th Year",
+        availability: "Tue, Thu, 10 AM – 3 PM",
+      },
+      listings: [
+        {
+          subject_name: "Philippine History",
+          course_code: "HIST 101",
+          description: "Peer discussion on pre-colonial era to post-EDSA revolution. Essential for general education.",
+          rate_per_hour: 0,
+          status: "active" as const,
+        },
+        {
+          subject_name: "World Literature Analysis",
+          course_code: "LIT 204",
+          description: "Reading, analyzing, and discussing significant works of global literature in context.",
+          rate_per_hour: 180,
+          status: "active" as const,
+        },
+      ],
+    },
+    {
+      full_name: "Andres Bonifacio",
+      email: "andres.bonifacio@bu.edu.ph",
+      profile: {
+        bio: "BS Political Science student. Interested in constitutional law, political philosophy, and public speaking.",
+        course: "BS Political Science",
+        year_level: "2nd Year",
+        availability: "Wed, Fri, Sat, 1 PM – 5 PM",
+      },
+      listings: [
+        {
+          subject_name: "Introduction to Political Theory",
+          course_code: "POLS 102",
+          description: "Basic concepts of state, governance, power, and ideological constructs.",
+          rate_per_hour: 0,
+          status: "active" as const,
+        },
+        {
+          subject_name: "Public Speaking & Debate",
+          course_code: "COMM 201",
+          description: "Learn debate structures, speech drafting, and voice projection fundamentals.",
+          rate_per_hour: 120,
+          status: "active" as const,
+        },
+      ],
+    },
+    {
+      full_name: "Apolinario Mabini",
+      email: "apolinario.mabini@bu.edu.ph",
+      profile: {
+        bio: "Pre-law student. Deep interest in jurisprudence, legal writing, and constitutional amendments.",
+        course: "BA Legal Studies",
+        year_level: "3rd Year",
+        availability: "Mon, Tue, 2 PM – 5 PM",
+      },
+      listings: [
+        {
+          subject_name: "Constitutional Law Basics",
+          course_code: "LAWS 201",
+          description: "A student-to-student study of the Bill of Rights and structure of government branches.",
+          rate_per_hour: 0,
+          status: "active" as const,
+        },
+        {
+          subject_name: "Legal Research and Writing",
+          course_code: "LAWS 304",
+          description: "Understanding case briefs, citing sources, and structuring legal essays.",
+          rate_per_hour: 200,
+          status: "active" as const,
+        },
+      ],
+    },
+    {
+      full_name: "Gabriela Silang",
+      email: "gabriela.silang@bu.edu.ph",
+      profile: {
+        bio: "BS Chemistry major. Love mentoring peers in organic chemistry, lab procedures, and algebra.",
+        course: "BS Chemistry",
+        year_level: "4th Year",
+        availability: "Fri, Sat, Sun, 9 AM – 1 PM",
+      },
+      listings: [
+        {
+          subject_name: "General Chemistry",
+          course_code: "CHEM 101",
+          description: "Atomic structure, chemical equations, stoichiometry, and periodic trends.",
+          rate_per_hour: 0,
+          status: "active" as const,
+        },
+        {
+          subject_name: "Organic Chemistry 1",
+          course_code: "CHEM 301",
+          description: "Functional groups, naming conventions, stereochemistry, and reaction mechanisms.",
+          rate_per_hour: 250,
+          status: "active" as const,
+        },
+      ],
+    },
   ];
 
   const tutors: { user: { id: number }; listings: { id: number }[] }[] = [];
@@ -204,7 +336,7 @@ async function main() {
         email: t.email,
         password: passwordHash,
         role: "tutor",
-        tutor_profiles: { create: t.profile },
+        tutor_profiles: { create: { ...t.profile, status: "approved" } },
       },
     });
 
@@ -218,6 +350,9 @@ async function main() {
           description: listing.description,
           rate_per_hour: listing.rate_per_hour,
           status: listing.status,
+          available_days: "Monday,Wednesday,Friday",
+          start_time: new Date("1970-01-01T09:00:00Z"),
+          end_time: new Date("1970-01-01T12:00:00Z"),
         },
       });
       listings.push(created);
@@ -250,6 +385,8 @@ async function main() {
       session_date: new Date("2026-05-18"),
       session_time: new Date("1970-01-01T16:30:00"),
       status: "completed" as const,
+      proof_image: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+      proof_notes: "Calculus fundamentals covered. Walked through limits and graphical derivatives.",
     },
     {
       student: students[1],
@@ -290,6 +427,97 @@ async function main() {
       session_date: new Date("2026-05-10"),
       session_time: new Date("1970-01-01T09:00:00"),
       status: "completed" as const,
+      proof_image: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+      proof_notes: "Great first session on limits. The student is ready for the derivative shortcut rules.",
+    },
+    // Maria Clara (tutors[4])
+    {
+      student: students[0],
+      tutor: tutors[4].user,
+      listing: tutors[4].listings[0],
+      session_date: new Date("2026-05-28"),
+      session_time: new Date("1970-01-01T15:00:00"),
+      status: "approved" as const,
+    },
+    {
+      student: students[1],
+      tutor: tutors[4].user,
+      listing: tutors[4].listings[1],
+      session_date: new Date("2026-05-29"),
+      session_time: new Date("1970-01-01T10:00:00"),
+      status: "pending" as const,
+    },
+    // Jose Rizal (tutors[5])
+    {
+      student: students[2],
+      tutor: tutors[5].user,
+      listing: tutors[5].listings[0],
+      session_date: new Date("2026-05-28"),
+      session_time: new Date("1970-01-01T11:00:00"),
+      status: "approved" as const,
+    },
+    {
+      student: students[3],
+      tutor: tutors[5].user,
+      listing: tutors[5].listings[1],
+      session_date: new Date("2026-05-30"),
+      session_time: new Date("1970-01-01T14:30:00"),
+      status: "pending" as const,
+    },
+    // Andres Bonifacio (tutors[6])
+    {
+      student: students[0],
+      tutor: tutors[6].user,
+      listing: tutors[6].listings[0],
+      session_date: new Date("2026-05-27"),
+      session_time: new Date("1970-01-01T09:00:00"),
+      status: "completed" as const,
+      proof_image: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+      proof_notes: "Discussed basics of state, power structures, and the social contract theory.",
+    },
+    {
+      student: students[1],
+      tutor: tutors[6].user,
+      listing: tutors[6].listings[1],
+      session_date: new Date("2026-05-29"),
+      session_time: new Date("1970-01-01T13:00:00"),
+      status: "approved" as const,
+    },
+    // Apolinario Mabini (tutors[7])
+    {
+      student: students[2],
+      tutor: tutors[7].user,
+      listing: tutors[7].listings[0],
+      session_date: new Date("2026-05-28"),
+      session_time: new Date("1970-01-01T16:00:00"),
+      status: "approved" as const,
+    },
+    {
+      student: students[3],
+      tutor: tutors[7].user,
+      listing: tutors[7].listings[1],
+      session_date: new Date("2026-05-31"),
+      session_time: new Date("1970-01-01T10:30:00"),
+      status: "pending" as const,
+    },
+    // Gabriela Silang (tutors[8])
+    {
+      student: students[0],
+      tutor: tutors[8].user,
+      listing: tutors[8].listings[0],
+      session_date: new Date("2026-05-29"),
+      session_time: new Date("1970-01-01T09:30:00"),
+      status: "approved" as const,
+    },
+    {
+      student: students[1],
+      tutor: tutors[8].user,
+      listing: tutors[8].listings[1],
+      session_date: new Date("2026-05-30"),
+      session_time: new Date("1970-01-01T15:00:00"),
+      status: "completed" as const,
+      proof_image: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+      proof_notes: "Reviewed organic functional groups, stereochemistry, and chiral centers.",
     },
   ];
 
@@ -302,6 +530,8 @@ async function main() {
         session_date: s.session_date,
         session_time: s.session_time,
         status: s.status,
+        proof_image: (s as any).proof_image ?? null,
+        proof_notes: (s as any).proof_notes ?? null,
       },
     });
   }

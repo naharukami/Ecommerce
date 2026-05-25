@@ -65,8 +65,13 @@ export async function setSessionCookie(user: SessionUser): Promise<void> {
 }
 
 export async function clearSessionCookie(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE);
+  try {
+    const cookieStore = await cookies();
+    cookieStore.delete(SESSION_COOKIE);
+  } catch (error) {
+    // Silently catch and log as warning since Server Components cannot delete cookies during render
+    console.warn("Failed to clear session cookie in this context:", error);
+  }
 }
 
 export async function verifySession(): Promise<SessionUser | null> {

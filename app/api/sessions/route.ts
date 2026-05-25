@@ -10,6 +10,7 @@ import {
   DUPLICATE_BOOKING_MESSAGE,
   parseSessionTimeForDb,
 } from "@/lib/session-booking";
+import { notifyNewSessionRequest, safeNotify } from "@/lib/notifications";
 
 export async function GET() {
   const auth = await requireAuth(["student", "tutor", "admin"]);
@@ -79,12 +80,25 @@ export async function POST(request: Request) {
         available_days: true,
         start_time: true,
         end_time: true,
+        tutor: {
+          select: {
+            tutor_profiles: {
+              select: {
+                status: true,
+              },
+            },
+          },
+        },
       },
     });
 
-    if (!listing || listing.status !== "active") {
+    if (
+      !listing ||
+      listing.status !== "active" ||
+      listing.tutor.tutor_profiles?.status !== "approved"
+    ) {
       return NextResponse.json(
-        { message: "Listing not found or inactive" },
+        { message: "Listing not found, inactive, or tutor is not approved" },
         { status: 404 },
       );
     }
@@ -106,8 +120,12 @@ export async function POST(request: Request) {
     const standardizedListingStartTime = parseSessionTimeForDb(listing.start_time.toTimeString().substring(0, 5));
     const standardizedListingEndTime = parseSessionTimeForDb(listing.end_time.toTimeString().substring(0, 5));
 
-    // Compare only the time parts
-    if (requestedTime < standardizedListingStartTime || requestedTime > standardizedListingEndTime) {
+    // Compare only the time parts, taking midnight-crossing ranges into account
+    const isWithinRange = standardizedListingStartTime <= standardizedListingEndTime
+      ? (requestedTime >= standardizedListingStartTime && requestedTime <= standardizedListingEndTime)
+      : (requestedTime >= standardizedListingStartTime || requestedTime <= standardizedListingEndTime);
+
+    if (!isWithinRange) {
         return NextResponse.json(
             { message: `The tutor is only available between ${standardizedListingStartTime.toTimeString().substring(0, 5)} and ${standardizedListingEndTime.toTimeString().substring(0, 5)}.` },
             { status: 400 }
@@ -155,10 +173,19 @@ export async function POST(request: Request) {
         status: "pending",
       },
       include: {
-        listing: true,
+        listing: { select: { subject_name: true } },
         tutor: { select: { id: true, full_name: true, email: true } },
       },
     });
+
+    await safeNotify(() =>
+      notifyNewSessionRequest({
+        tutorId: listing.tutor_id,
+        sessionId: session.id,
+        studentName: auth.session.full_name,
+        subjectName: session.listing.subject_name,
+      }),
+    );
 
     return NextResponse.json({ session }, { status: 201 });
   } catch (error) {

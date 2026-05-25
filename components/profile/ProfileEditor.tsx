@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import Link from "next/link";
 import LogoutButton from "@/components/LogoutButton";
 import { displayValue, getInitials } from "@/lib/profile";
 
@@ -34,6 +35,9 @@ type ProfileEditorProps = {
   saveUrl: string;
   initial: ProfileValues;
   fields: FieldDef[];
+  averageRating?: string | null;
+  reviewCount?: number;
+  publicProfileHref?: string;
 };
 
 const inputClass = "input-field";
@@ -45,6 +49,9 @@ export function ProfileEditor({
   saveUrl,
   initial,
   fields,
+  averageRating,
+  reviewCount,
+  publicProfileHref,
 }: ProfileEditorProps) {
   const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
@@ -52,6 +59,64 @@ export function ProfileEditor({
   const [savedValues, setSavedValues] = useState<ProfileValues>(initial);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Change Password state
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState("");
+  const [passwordLoading, setPasswordLoading] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordMessage("");
+    setPasswordSuccess("");
+
+    if (newPassword.length < 6) {
+      setPasswordMessage("New password must be at least 6 characters long.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordMessage("Passwords do not match.");
+      return;
+    }
+
+    setPasswordLoading(true);
+
+    try {
+      const res = await fetch("/api/profile/password", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setPasswordMessage(data.message || "Failed to change password.");
+      } else {
+        setPasswordSuccess("Password updated successfully.");
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        // Hide form after brief delay
+        setTimeout(() => {
+          setShowPasswordForm(false);
+          setPasswordSuccess("");
+        }, 2000);
+      }
+    } catch {
+      setPasswordMessage("An unexpected error occurred.");
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
 
   const startEditing = () => {
     setValues(savedValues);
@@ -135,7 +200,22 @@ export function ProfileEditor({
           <div>
             <h1 className="display-title text-3xl">{title}</h1>
             <p className="mt-1 text-ink-muted">{subtitle}</p>
-            <span className="badge-brand mt-2">{roleLabel}</span>
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              <span className="badge-brand">{roleLabel}</span>
+              {averageRating && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-500 bg-amber-50 rounded-full px-2.5 py-0.5 border border-amber-200 shadow-sm">
+                  ⭐ {averageRating} ({reviewCount} {reviewCount === 1 ? "review" : "reviews"})
+                </span>
+              )}
+              {publicProfileHref && (
+                <Link
+                  href={publicProfileHref}
+                  className="text-xs text-brand hover:underline font-semibold"
+                >
+                  View public profile &rarr;
+                </Link>
+              )}
+            </div>
           </div>
         </div>
 
@@ -222,6 +302,100 @@ export function ProfileEditor({
           </div>
         )}
       </form>
+
+      {/* Change Password Section */}
+      <section className="card-surface p-5 space-y-4">
+        <h2 className="text-sm font-semibold text-ink">Security</h2>
+        <div className="border-t border-line pt-4">
+          {!showPasswordForm ? (
+            <button
+              type="button"
+              onClick={() => {
+                setShowPasswordForm(true);
+                setPasswordMessage("");
+                setPasswordSuccess("");
+              }}
+              className="btn-ghost"
+            >
+              Change password
+            </button>
+          ) : (
+            <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">Change password</h3>
+              
+              <div>
+                <label htmlFor="current-pw" className="block text-xs font-semibold text-ink mb-1">
+                  Current Password
+                </label>
+                <input
+                  id="current-pw"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  required
+                  className="input-field"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="new-pw" className="block text-xs font-semibold text-ink mb-1">
+                  New Password
+                </label>
+                <input
+                  id="new-pw"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  className="input-field"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="confirm-pw" className="block text-xs font-semibold text-ink mb-1">
+                  Confirm New Password
+                </label>
+                <input
+                  id="confirm-pw"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  className="input-field"
+                />
+              </div>
+
+              {passwordMessage && <p className="text-xs font-semibold text-red-600">{passwordMessage}</p>}
+              {passwordSuccess && <p className="text-xs font-semibold text-brand">{passwordSuccess}</p>}
+
+              <div className="flex gap-2.5 pt-1">
+                <button
+                  type="submit"
+                  disabled={passwordLoading}
+                  className="btn-primary py-1.5 px-4 text-xs font-bold uppercase tracking-wider disabled:opacity-50"
+                >
+                  {passwordLoading ? "Updating..." : "Update password"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPasswordForm(false);
+                    setCurrentPassword("");
+                    setNewPassword("");
+                    setConfirmPassword("");
+                    setPasswordMessage("");
+                    setPasswordSuccess("");
+                  }}
+                  disabled={passwordLoading}
+                  className="btn-ghost py-1.5 px-4 text-xs font-bold uppercase tracking-wider disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </section>
 
       <section className="card-surface p-5">
         <LogoutButton />

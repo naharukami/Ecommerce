@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { requireAuth } from "@/lib/api-auth";
 import { serializeListing } from "@/lib/serialize";
 import { ListingSchema } from "@/lib/validators/listing";
+import { notifyAdminsNewListing, safeNotify } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -14,6 +15,11 @@ export async function GET(request: Request) {
     const listings = await prisma.tutor_listings.findMany({
       where: {
         status: status === "all" ? undefined : "active",
+        tutor: {
+          tutor_profiles: {
+            status: "approved",
+          },
+        },
         ...(subject
           ? { subject_name: { contains: subject } }
           : {}),
@@ -62,6 +68,18 @@ export async function POST(request: Request) {
   if (auth.error) return auth.error;
 
   try {
+    const tutorProfile = await prisma.tutor_profiles.findUnique({
+      where: { user_id: auth.session.id },
+      select: { status: true },
+    });
+
+    if (!tutorProfile || tutorProfile.status !== "approved") {
+      return NextResponse.json(
+        { message: "Your tutor application must be approved by an administrator before creating listings." },
+        { status: 403 },
+      );
+    }
+
     const body = await request.json();
     const validation = ListingSchema.safeParse(body);
 
@@ -91,6 +109,13 @@ export async function POST(request: Request) {
         status: "active", // New listings are active by default
       },
     });
+
+    await safeNotify(() =>
+      notifyAdminsNewListing({
+        tutorName: auth.session.full_name,
+        subjectName: subject_name,
+      }),
+    );
 
     return NextResponse.json(
       { listing: serializeListing(listing) },

@@ -1,75 +1,16 @@
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import prisma from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { sessionStatusClassName, SESSION_STATUS_FILTERS } from "@/lib/session-status";
+import {
+  sessionStatusClassName,
+  sessionStatusLabel,
+  SESSION_STATUS_FILTERS,
+} from "@/lib/session-status";
 import { formatSessionDate, formatSessionTime } from "@/lib/session-datetime";
 import type { SessionStatus } from "@prisma/client";
 import { SessionStatusActions } from "@/components/SessionStatusActions";
-import { usePathname, useSearchParams } from "next/navigation";
-
-// Helper function to construct URLs for sorting and filtering
-const getHref = (
-  pathname: string,
-  currentSearchParams: URLSearchParams,
-  newParams: Record<string, string | null>,
-) => {
-  const params = new URLSearchParams(currentSearchParams.toString());
-
-  Object.entries(newParams).forEach(([key, value]) => {
-    if (value === null) params.delete(key);
-    else params.set(key, value);
-  });
-
-  const queryString = params.toString();
-  return queryString ? `${pathname}?${queryString}` : pathname;
-};
-
-type SortLinkProps = {
-  label: string;
-  field: string;
-};
-
-// SortLink component moved outside AdminSessionsPage
-const SortLink = ({ label, field }: SortLinkProps) => {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const sort = searchParams.get("sort");
-
-  const isAsc = sort === `${field}_asc`;
-  const isDesc = sort === `${field}_desc` || (!sort && field === 'created');
-  
-  let nextSort = `${field}_asc`;
-  if (isAsc) nextSort = `${field}_desc`;
-  else if (isDesc) nextSort = `${field}_asc`;
-
-  return (
-    <Link 
-      href={getHref(pathname, searchParams, { sort: nextSort })}
-      className="group inline-flex items-center gap-1.5 hover:text-brand transition-colors"
-    >
-      {label}
-      <svg 
-        width="10" 
-        height="10" 
-        viewBox="0 0 24 24" 
-        fill="none" 
-        stroke="currentColor" 
-        strokeWidth="4" 
-        strokeLinecap="round" 
-        strokeLinejoin="round"
-        className={`transition-all duration-200 ${
-          isAsc ? "text-brand" : 
-          isDesc ? "text-brand rotate-180" : 
-          "text-ink-muted/20 group-hover:text-ink-muted/50"
-        }`}
-      >
-        <path d="m18 15-6-6-6 6" />
-      </svg>
-    </Link>
-  );
-};
+import { SortLink } from "@/components/SortLink";
 
 type Props = {
   searchParams: Promise<{
@@ -84,25 +25,54 @@ export default async function AdminSessionsPage({ searchParams }: Props) {
 
   const { status, sort } = await searchParams;
 
+  const getHref = (newParams: Record<string, string | null>) => {
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (sort) params.set("sort", sort);
+
+    Object.entries(newParams).forEach(([key, value]) => {
+      if (value === null) params.delete(key);
+      else params.set(key, value);
+    });
+
+    const query = params.toString();
+    return query ? `/admin/sessions?${query}` : "/admin/sessions";
+  };
+
   // Filter logic
   const validStatuses = [...SESSION_STATUS_FILTERS.map(f => f.value), 'suspended'];
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const statusFilter = (status && validStatuses.includes(status as SessionStatus) && status !== 'all')
     ? (status as SessionStatus)
     : undefined;
 
   // Sort logic
-  const orderBy: Record<string, "asc" | "desc" | { full_name: "asc" | "desc" } | { subject_name: "asc" | "desc" }> = { created_at: "desc" };
-  if (sort === "subject_asc") orderBy.listing = { subject_name: "asc" };
-  if (sort === "subject_desc") orderBy.listing = { subject_name: "desc" };
-  if (sort === "student_asc") orderBy.student = { full_name: "asc" };
-  if (sort === "student_desc") orderBy.student = { full_name: "desc" };
-  if (sort === "tutor_asc") orderBy.tutor = { full_name: "asc" };
-  if (sort === "tutor_desc") orderBy.tutor = { full_name: "desc" };
-  if (sort === "date_asc") orderBy.session_date = "asc";
-  if (sort === "date_desc") orderBy.session_date = "desc";
-  if (sort === "created_asc") orderBy.created_at = "asc";
-  if (sort === "created_desc") orderBy.created_at = "desc";
+  const orderBy: any[] = [];
+  if (sort === "subject_asc") orderBy.push({ listing: { subject_name: "asc" } });
+  else if (sort === "subject_desc") orderBy.push({ listing: { subject_name: "desc" } });
+  else if (sort === "student_asc") orderBy.push({ student: { full_name: "asc" } });
+  else if (sort === "student_desc") orderBy.push({ student: { full_name: "desc" } });
+  else if (sort === "tutor_asc") orderBy.push({ tutor: { full_name: "asc" } });
+  else if (sort === "tutor_desc") orderBy.push({ tutor: { full_name: "desc" } });
+  else if (sort === "date_asc") orderBy.push({ session_date: "asc" });
+  else if (sort === "date_desc") orderBy.push({ session_date: "desc" });
+  else if (sort === "created_asc") orderBy.push({ created_at: "asc" });
+  else if (sort === "created_desc") orderBy.push({ created_at: "desc" });
+
+  if (!sort || !sort.startsWith("created_")) {
+    orderBy.push({ created_at: "desc" });
+  }
+
+  const sessions = await prisma.tutoring_sessions.findMany({
+    where: {
+      ...(statusFilter ? { status: statusFilter } : {}),
+    },
+    include: {
+      student: { select: { id: true, full_name: true } },
+      tutor: { select: { full_name: true } },
+      listing: { select: { subject_name: true } },
+    },
+    orderBy,
+  });
 
   return (
     <div className="space-y-6">
@@ -191,7 +161,7 @@ export default async function AdminSessionsPage({ searchParams }: Props) {
                   </td>
                   <td className="px-4 py-3">
                     <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide ${s.status === 'suspended' ? 'bg-amber-100 text-amber-700' : sessionStatusClassName(s.status)}`}>
-                      {s.status}
+                      {sessionStatusLabel(s.status)}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-ink-muted text-xs">

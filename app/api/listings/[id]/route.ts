@@ -80,7 +80,10 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const { subject_name, course_code, description, rate_per_hour, available_days, start_time, end_time, status } = validation.data;
+    const { subject_name, course_code, description, rate_per_hour, available_days, start_time, end_time } = validation.data;
+    const status = (body.status === "active" || body.status === "inactive" || body.status === "suspended")
+      ? body.status
+      : undefined;
 
     const dummyDate = '1970-01-01T';
     const formattedStartTime = start_time ? new Date(`${dummyDate}${start_time}:00Z`) : undefined;

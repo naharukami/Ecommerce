@@ -84,7 +84,7 @@ export function SessionCancelButton({
           type="button"
           onClick={() => setModalOpen(true)}
           disabled={loading}
-          className={`btn-ghost border-red-200 text-red-700 hover:bg-red-50 disabled:opacity-50 ${
+          className={`btn-ghost border-red-200 dark:border-red-950/50 text-red-700 dark:text-red-400 dark:ring-red-950/40 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-50 ${
             fullWidth ? "w-full" : ""
           }`}
         >

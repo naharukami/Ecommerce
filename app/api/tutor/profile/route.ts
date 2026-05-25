@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAuth } from "@/lib/api-auth";
+import { notifyAdminsProfileUpdated, safeNotify } from "@/lib/notifications";
 
 export async function GET() {
   const auth = await requireAuth(["tutor"]);
@@ -71,6 +72,14 @@ export async function PUT(request: Request) {
         availability: availability ?? null,
       },
     });
+
+    await safeNotify(() =>
+      notifyAdminsProfileUpdated({
+        fullName: user.full_name,
+        role: "tutor",
+        tutorApplicationPending: profile.status === "pending",
+      }),
+    );
 
     return NextResponse.json({ user, profile });
   } catch (error) {

@@ -95,6 +95,59 @@ describe("4. Session Status Flow", () => {
     assert.strictEqual(updatedSession?.status, "approved");
   });
 
+  test("should allow tutor to decline a pending session", async () => {
+    const student = await prisma.users.findUnique({
+      where: { email: TEST_STUDENT_EMAIL },
+    });
+    assert.ok(student);
+
+    const tutor = await prisma.users.findUnique({
+      where: { email: TEST_TUTOR_EMAIL },
+    });
+    assert.ok(tutor);
+
+    const listing = await prisma.tutor_listings.findFirst({
+      where: { tutor_id: tutor.id },
+    });
+    assert.ok(listing);
+
+    const declineSession = await prisma.tutoring_sessions.create({
+      data: {
+        student_id: student.id,
+        tutor_id: tutor.id,
+        listing_id: listing.id,
+        session_date: getNextDayOfWeek("Thursday"),
+        session_time: new Date("1970-01-01T11:00:00Z"),
+        status: "pending",
+      },
+    });
+
+    const cookie = getAuthCookieHeader({
+      id: tutor.id,
+      email: tutor.email,
+      full_name: tutor.full_name,
+      role: tutor.role,
+    });
+
+    const res = await fetch(`${BASE_URL}/api/sessions/${declineSession.id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookie,
+      },
+      body: JSON.stringify({ status: "declined" }),
+    });
+
+    assert.strictEqual(res.status, 200);
+    const data = await res.json();
+    assert.strictEqual(data.session.status, "declined");
+
+    const declinedDb = await prisma.tutoring_sessions.findUnique({
+      where: { id: declineSession.id },
+    });
+    assert.strictEqual(declinedDb?.status, "declined");
+  });
+
   test("should allow student to cancel a session", async () => {
     const student = await prisma.users.findUnique({
       where: { email: TEST_STUDENT_EMAIL },

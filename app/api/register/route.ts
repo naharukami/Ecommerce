@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { RegisterSchema } from "@/lib/validators/auth";
+import { notifyAdminsNewRegistration, safeNotify } from "@/lib/notifications";
 
 export async function POST(request: Request) {
   try {
@@ -47,6 +48,16 @@ export async function POST(request: Request) {
       await prisma.student_profiles.create({
         data: { user_id: newUser.id },
       });
+    }
+
+    if (newUser.role === "student" || newUser.role === "tutor") {
+      const role = newUser.role as "student" | "tutor";
+      await safeNotify(() =>
+        notifyAdminsNewRegistration({
+          fullName: newUser.full_name,
+          role,
+        }),
+      );
     }
 
     return NextResponse.json(

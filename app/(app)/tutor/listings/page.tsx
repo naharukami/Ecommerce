@@ -93,7 +93,7 @@ export default async function TutorListingsPage() {
                   <div className="flex items-center gap-4 pt-1">
                     {data.rate_per_hour != null && (
                       <p className="text-sm font-medium text-ink">
-                        ₱{data.rate_per_hour}/hr
+                        {Number(data.rate_per_hour) === 0 ? "Free" : `₱${data.rate_per_hour}/hr`}
                       </p>
                     )}
                     <p className="text-xs text-ink-muted">

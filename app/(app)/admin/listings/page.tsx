@@ -5,82 +5,36 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { ListingStatus } from "@prisma/client";
 import { ListingStatusActions } from "@/components/ListingStatusActions";
-import { usePathname, useSearchParams } from "next/navigation";
+import { SortLink } from "@/components/SortLink";
 
-// Helper function to construct URLs for sorting and filtering
-const getHref = (
-  pathname: string,
-  currentSearchParams: URLSearchParams,
-  newParams: Record<string, string | null>,
-) => {
-  const params = new URLSearchParams(currentSearchParams.toString());
-
-  Object.entries(newParams).forEach(([key, value]) => {
-    if (value === null) params.delete(key);
-    else params.set(key, value);
-  });
-
-  const queryString = params.toString();
-  return queryString ? `${pathname}?${queryString}` : pathname;
-};
-
-type SortLinkProps = {
-  label: string;
-  field: string;
-};
-
-// SortLink component moved outside AdminListingsPage
-const SortLink = ({ label, field }: SortLinkProps) => {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const sort = searchParams.get("sort");
-
-  const isAsc = sort === `${field}_asc`;
-  const isDesc = sort === `${field}_desc` || (!sort && field === 'date');
-  
-  let nextSort = `${field}_asc`;
-  if (isAsc) nextSort = `${field}_desc`;
-  else if (isDesc) nextSort = `${field}_asc`;
-
-  return (
-    <Link 
-      href={getHref(pathname, searchParams, { sort: nextSort })}
-      className="group inline-flex items-center gap-1.5 hover:text-brand transition-colors"
-    >
-      {label}
-      <svg 
-        width="10" 
-        height="10" 
-        viewBox="0 0 24 24" 
-        fill="none" 
-        stroke="currentColor" 
-        strokeWidth="4" 
-        strokeLinecap="round" 
-        strokeLinejoin="round"
-        className={`transition-all duration-200 ${
-          isAsc ? "text-brand" : 
-          isDesc ? "text-brand rotate-180" : 
-          "text-ink-muted/20 group-hover:text-ink-muted/50"
-        }`}
-      >
-        <path d="m18 15-6-6-6 6" />
-      </svg>
-    </Link>
-  );
-};
-
-type Props = {
+export default async function AdminListingsPage({
+  searchParams,
+}: {
   searchParams: Promise<{
     status?: string;
     sort?: string;
   }>;
-};
-
-export default async function AdminListingsPage({ searchParams }: Props) {
+}) {
   const session = await getSession();
   if (!session || session.role !== "admin") redirect("/login");
 
-  const { status, sort } = await searchParams;
+  const searchParamsResolved = await searchParams;
+  const status = searchParamsResolved.status;
+  const sort = searchParamsResolved.sort;
+
+  const getHref = (newParams: Record<string, string | null>) => {
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (sort) params.set("sort", sort);
+
+    Object.entries(newParams).forEach(([key, value]) => {
+      if (value === null) params.delete(key);
+      else params.set(key, value);
+    });
+
+    const query = params.toString();
+    return query ? `/admin/listings?${query}` : "/admin/listings";
+  };
 
   // Filter logic
   const validStatuses: ListingStatus[] = ["active", "inactive", "suspended"];
@@ -90,15 +44,28 @@ export default async function AdminListingsPage({ searchParams }: Props) {
     : undefined;
 
   // Sort logic
-  const orderBy: Record<string, "asc" | "desc" | { full_name: "asc" | "desc" }> = { created_at: "desc" };
-  if (sort === "subject_asc") orderBy.subject_name = "asc";
-  if (sort === "subject_desc") orderBy.subject_name = "desc";
-  if (sort === "tutor_asc") orderBy.tutor = { full_name: "asc" };
-  if (sort === "tutor_desc") orderBy.tutor = { full_name: "desc" };
-  if (sort === "rate_asc") orderBy.rate_per_hour = "asc";
-  if (sort === "rate_desc") orderBy.rate_per_hour = "desc";
-  if (sort === "date_asc") orderBy.created_at = "asc";
-  if (sort === "date_desc") orderBy.created_at = "desc";
+  const orderBy: any[] = [];
+  if (sort === "subject_asc") orderBy.push({ subject_name: "asc" });
+  else if (sort === "subject_desc") orderBy.push({ subject_name: "desc" });
+  else if (sort === "tutor_asc") orderBy.push({ tutor: { full_name: "asc" } });
+  else if (sort === "tutor_desc") orderBy.push({ tutor: { full_name: "desc" } });
+  else if (sort === "rate_asc") orderBy.push({ rate_per_hour: "asc" });
+  else if (sort === "rate_desc") orderBy.push({ rate_per_hour: "desc" });
+  else if (sort === "date_asc") orderBy.push({ created_at: "asc" });
+  else if (sort === "date_desc") orderBy.push({ created_at: "desc" });
+
+  if (!sort || !sort.startsWith("date_")) {
+    orderBy.push({ created_at: "desc" });
+  }
+  const listings = await prisma.tutor_listings.findMany({
+    where: {
+      ...(statusFilter ? { status: statusFilter } : {}),
+    },
+    include: {
+      tutor: { select: { full_name: true } },
+    },
+    orderBy,
+  });
 
   return (
     <div className="space-y-6">
@@ -170,7 +137,7 @@ export default async function AdminListingsPage({ searchParams }: Props) {
                   <td className="px-4 py-3 font-medium">{l.subject_name}</td>
                   <td className="px-4 py-3">{l.tutor.full_name}</td>
                   <td className="px-4 py-3">
-                    {l.rate_per_hour ? `₱${l.rate_per_hour}/hr` : "N/A"}
+                    {Number(l.rate_per_hour) === 0 ? "Free" : l.rate_per_hour ? `₱${l.rate_per_hour}/hr` : "N/A"}
                   </td>
                   <td className="px-4 py-3 capitalize">
                     <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${

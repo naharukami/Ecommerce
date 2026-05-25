@@ -33,6 +33,7 @@ export default async function TutorSessionDetailPage({ params }: PageProps) {
     },
     include: {
       student: { select: { id: true, full_name: true } },
+      review: true,
     },
     orderBy: [{ status: "asc" }, { created_at: "desc" }],
   });
@@ -55,7 +56,7 @@ export default async function TutorSessionDetailPage({ params }: PageProps) {
         )}
         {listing.rate_per_hour != null && (
           <p className="mt-2 text-lg text-ink-muted">
-            ₱{listing.rate_per_hour} per hour
+            {Number(listing.rate_per_hour) === 0 ? "Free" : `₱${listing.rate_per_hour} per hour`}
           </p>
         )}
         <p className="mt-2 text-sm text-ink-muted">

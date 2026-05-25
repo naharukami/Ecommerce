@@ -2,8 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { dispatchNotificationsUpdated } from "@/lib/notification-events";
 
-const STATUSES = ["pending", "approved", "completed", "cancelled"] as const;
+import { sessionStatusLabel } from "@/lib/session-status";
+import type { SessionStatus } from "@prisma/client";
+
+const STATUSES = [
+  "pending",
+  "approved",
+  "completed",
+  "declined",
+  "cancelled",
+] as const satisfies readonly SessionStatus[];
 
 export function SessionStatusSelect({
   sessionId,
@@ -21,11 +31,14 @@ export function SessionStatusSelect({
     setLoading(true);
 
     try {
-      await fetch(`/api/sessions/${sessionId}`, {
+      const res = await fetch(`/api/sessions/${sessionId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
       });
+      if (res.ok) {
+        dispatchNotificationsUpdated();
+      }
       router.refresh();
     } finally {
       setLoading(false);
@@ -49,7 +62,7 @@ export function SessionStatusSelect({
     >
       {STATUSES.map((s) => (
         <option key={s} value={s}>
-          {s}
+          {sessionStatusLabel(s)}
         </option>
       ))}
     </select>

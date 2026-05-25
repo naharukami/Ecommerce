@@ -75,7 +75,7 @@ export function SessionRequestForm({ listingId }: { listingId: number }) {
           const targetDayIndex = days.indexOf(day);
           if (targetDayIndex === -1) return null;
 
-          for (let i = 0; i < 7; i++) {
+          for (let i = 0; i < 35; i++) {
             const currentDate = new Date(nextDate);
             currentDate.setDate(nextDate.getDate() + i);
             const currentDayIndex = currentDate.getDay();
@@ -134,7 +134,7 @@ export function SessionRequestForm({ listingId }: { listingId: number }) {
         const targetDayIndex = days.indexOf(day);
         if (targetDayIndex === -1) return null;
 
-        for (let i = 0; i < 7; i++) {
+        for (let i = 0; i < 35; i++) {
           const currentDate = new Date(nextDate);
           currentDate.setDate(nextDate.getDate() + i);
           const currentDayIndex = currentDate.getDay();
@@ -204,63 +204,106 @@ export function SessionRequestForm({ listingId }: { listingId: number }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="panel-surface space-y-4 p-5">
-      <h3 className="font-semibold">Request a tutoring session</h3>
-      <p className="text-sm text-ink-muted">
-        Please select an available day for your session.
-      </p>
+    <form onSubmit={handleSubmit} className="card-surface p-6 shadow-sm space-y-6">
+      <div className="space-y-1.5 pb-4 border-b border-line/40">
+        <h3 className="font-bold text-lg text-ink flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-brand">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          Schedule a Tutoring Session
+        </h3>
+        <p className="text-xs text-ink-muted leading-relaxed">
+          Pick an available tutoring day. We will automatically calculate the next available date for your session.
+        </p>
+      </div>
+
       {isDataLoading ? (
-        <p className="text-ink-muted">Loading availability...</p>
+        <div className="flex flex-col items-center justify-center py-8 space-y-2 text-ink-muted">
+          <div className="animate-spin rounded-full h-6 w-6 border-2 border-brand border-t-transparent" />
+          <p className="text-xs font-semibold">Loading tutor schedule...</p>
+        </div>
       ) : (
         <>
-          <div>
-            <label className="mb-1 block text-sm font-medium">
-              Preferred day
+          <div className="space-y-3">
+            <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted">
+              Select Tutoring Day
             </label>
-            <div className="flex flex-wrap gap-2">
-              {listingDetails?.available_days.split(',').map((day) => (
-                <div
-                  key={day}
-                  className={`relative flex cursor-pointer items-center justify-center rounded-md border py-2 px-3 text-sm font-medium transition-colors focus:outline-none ${
-                    selectedDayOfWeek === day
-                      ? "border-brand bg-brand text-white"
-                      : "border-line bg-card text-ink"
-                  }`}
-                  onClick={() => setSelectedDayOfWeek(day)}
-                >
-                  {day}
-                </div>
-              ))}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {listingDetails?.available_days.split(',').map((day) => {
+                const isSelected = selectedDayOfWeek === day;
+                return (
+                  <button
+                    type="button"
+                    key={day}
+                    className={`relative flex items-center justify-center rounded-xl border py-2.5 px-3 text-xs font-bold transition-all focus:outline-none cursor-pointer ${
+                      isSelected
+                        ? "border-brand bg-brand text-white shadow-sm scale-[1.02]"
+                        : "border-line bg-card text-ink hover:border-brand-hover hover:bg-brand-soft/20"
+                    }`}
+                    onClick={() => setSelectedDayOfWeek(day)}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
             </div>
             {!selectedDayOfWeek && (
-              <p className="text-sm text-red-500 mt-2">Please select an available day.</p>
+              <p className="text-xs text-red-500 font-medium">✕ Please select a preferred tutoring day.</p>
             )}
             {sessionDate && (
-              <p className="text-sm text-ink-muted mt-2">
-                Selected date: <span className="font-semibold">{sessionDate}</span>
-              </p>
+              <div className="inline-flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs font-semibold px-3 py-1.5 rounded-lg mt-1">
+                <span>📅 Scheduled Date:</span>
+                <span className="font-bold">{sessionDate}</span>
+              </div>
             )}
           </div>
-          <div>
-            <p className="mb-1 text-sm font-medium">
-              Available time: <span className="text-base font-bold text-ink">{listingDetails?.start_time ? format(new Date(`2000-01-01T${listingDetails.start_time}`), "hh:mm a") : ''} - {listingDetails?.end_time ? format(new Date(`2000-01-01T${listingDetails.end_time}`), "hh:mm a") : ''}</span>
-            </p>
+
+          <div className="space-y-3 pt-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-ink-muted">
+              Available Daily Hours
+            </label>
+            <div className="flex items-center gap-3 bg-brand-soft/40 px-4 py-3 rounded-xl border border-brand-light/60 text-brand">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 animate-pulse">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <div className="text-xs leading-none">
+                <p className="font-bold text-ink">
+                  {listingDetails?.start_time ? format(new Date(`2000-01-01T${listingDetails.start_time}`), "hh:mm a") : ''} - {listingDetails?.end_time ? format(new Date(`2000-01-01T${listingDetails.end_time}`), "hh:mm a") : ''}
+                </p>
+                <p className="text-[10px] text-ink-muted mt-1">Tutor local time range</p>
+              </div>
+            </div>
           </div>
         </>
       )}
+
       {message && (
-        <p
-          className={`text-sm ${message.includes("sent") ? "text-brand" : "text-red-500"}`}
-        >
+        <div className={`p-3 rounded-xl text-xs font-semibold border ${
+          message.includes("sent") 
+            ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-300" 
+            : "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900/50 text-red-800 dark:text-red-300"
+        }`}>
           {message}
-        </p>
+        </div>
       )}
+
       <button
         type="submit"
         disabled={loading || isDataLoading || !listingDetails}
-        className="btn-primary w-full disabled:opacity-50"
+        className="btn-primary w-full py-3 text-sm font-bold tracking-wide rounded-xl shadow-md transition-all active:scale-98 hover:shadow-lg disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
       >
-        {loading ? "Sending…" : "Request session"}
+        {loading ? (
+          <span className="flex items-center justify-center gap-2">
+            <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+            Sending Request…
+          </span>
+        ) : (
+          "Request Tutoring Session"
+        )}
       </button>
     </form>
   );
